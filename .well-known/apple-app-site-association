@@ -1,0 +1,15 @@
+{
+  "applinks": {
+    "apps": [],
+    "details": [
+      {
+        "appIDs": ["269HYYZ2NG.im.girugiru.catnapquilt"],
+        "components": [
+          { "/": "/catnap-quilt/play*", "comment": "Catnap Quilt share and challenge links" }
+        ],
+        "appID": "269HYYZ2NG.im.girugiru.catnapquilt",
+        "paths": ["/catnap-quilt/play*"]
+      }
+    ]
+  }
+}

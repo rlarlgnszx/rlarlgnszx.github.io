@@ -1,0 +1,136 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>퀼트 냥이 | Catnap Quilt</title>
+<meta name="description" content="하루 한 판, 냥이를 재우는 두뇌게임. 친구의 퀼트에 도전해 보세요!">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="퀼트 냥이">
+<meta property="og:title" content="퀼트 냥이: 고양이 논리 퍼즐">
+<meta property="og:description" content="하루 한 판, 냥이를 재우는 두뇌게임. 친구의 퀼트에 도전해 보세요!">
+<meta property="og:url" content="https://rlarlgnszx.github.io/catnap-quilt/play/">
+<meta property="og:image" content="https://rlarlgnszx.github.io/catnap-quilt/play/og.png">
+<meta property="og:image:width" content="600">
+<meta property="og:image:height" content="600">
+<meta name="twitter:card" content="summary">
+<meta name="apple-itunes-app" content="app-id=6845014927">
+<link rel="icon" href="og.png">
+<style>
+:root{color-scheme:light dark;--accent:#c9793a;--fg:#2b2320;--muted:#7a6d66;--bg:#fbf5ee;--card:#fff;--line:#eadfd3}
+@media (prefers-color-scheme:dark){:root{--fg:#f2ebe4;--muted:#b3a79f;--bg:#1b1715;--card:#26201d;--line:#3a312c}}
+*{box-sizing:border-box}
+body{margin:0;min-height:100vh;display:flex;align-items:center;justify-content:center;padding:24px 16px;
+font-family:-apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Hiragino Sans",sans-serif;color:var(--fg);background:var(--bg);line-height:1.5}
+main{width:100%;max-width:380px;background:var(--card);border:1px solid var(--line);border-radius:22px;padding:28px 22px;text-align:center}
+img{width:96px;height:96px;border-radius:22px}
+h1{font-size:1.4rem;margin:14px 0 4px}
+p{margin:6px 0;color:var(--muted)}
+.challenge{color:var(--fg);font-weight:600;margin-top:12px}
+.btn{display:block;width:100%;padding:14px 16px;margin-top:12px;border-radius:14px;font-size:1rem;font-weight:700;text-decoration:none}
+.primary{background:var(--accent);color:#fff}
+.secondary{border:2px solid var(--accent);color:var(--accent)}
+.hint{font-size:.82rem;margin-top:16px}
+</style>
+</head>
+<body>
+<main>
+  <img src="og.png" alt="">
+  <h1 id="title">퀼트 냥이</h1>
+  <p id="lead">친구가 퀼트 냥이를 보냈어요.</p>
+  <p id="challenge" class="challenge" hidden></p>
+  <a id="open" class="btn primary" href="catnapquilt://play">앱에서 열기</a>
+  <a id="store" class="btn secondary" href="https://apps.apple.com/app/id6845014927">App Store에서 받기</a>
+  <p id="hint" class="hint"></p>
+</main>
+<script>
+(function () {
+  "use strict";
+  var STORE_URL = "https://apps.apple.com/app/id6845014927";
+  var SCHEME_URL = "catnapquilt://play";
+  var FALLBACK_DELAY_MS = 1800;
+  var COPY = {
+    ko: {
+      title: "퀼트 냥이",
+      lead: "친구가 퀼트 냥이를 보냈어요.",
+      challenge: function (time) { return "친구 기록 " + time + ", 이길 수 있을까요?"; },
+      open: "앱에서 열기",
+      store: "App Store에서 받기",
+      hint: "앱이 열리지 않으면 잠시 후 App Store로 이동해요."
+    },
+    en: {
+      title: "Catnap Quilt",
+      lead: "A friend sent you a Catnap Quilt puzzle.",
+      challenge: function (time) { return "Their time: " + time + ". Can you beat it?"; },
+      open: "Open in the app",
+      store: "Get it on the App Store",
+      hint: "If the app does not open, the App Store opens in a moment."
+    }
+  };
+
+  var lang = (navigator.language || "en").toLowerCase().indexOf("ko") === 0 ? "ko" : "en";
+  var copy = COPY[lang];
+  document.documentElement.lang = lang;
+
+  /* Only the challenge params are handed on, and only in their exact shapes. */
+  function challengeQuery(search) {
+    var params = new URLSearchParams(search);
+    var date = params.get("c");
+    var time = params.get("t");
+    if (!date || !time || !/^\d{4}-\d{2}-\d{2}$/.test(date) || !/^[1-9]\d{0,5}$/.test(time)) return null;
+    return { query: "c=" + date + "&t=" + time, seconds: Number(time) };
+  }
+
+  function formatTime(total) {
+    var m = Math.floor(total / 60);
+    var s = total % 60;
+    return m + ":" + (s < 10 ? "0" : "") + s;
+  }
+
+  var challenge = challengeQuery(location.search);
+  var appUrl = challenge ? SCHEME_URL + "?" + challenge.query : SCHEME_URL;
+
+  function text(id, value) { document.getElementById(id).textContent = value; }
+  text("title", copy.title);
+  text("lead", copy.lead);
+  text("open", copy.open);
+  text("store", copy.store);
+  document.getElementById("open").href = appUrl;
+  if (challenge) {
+    text("challenge", copy.challenge(formatTime(challenge.seconds)));
+    document.getElementById("challenge").hidden = false;
+  }
+
+  var ua = navigator.userAgent || "";
+  var isIOS = /iPhone|iPad|iPod/.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1);
+  if (!isIOS) return;
+
+  /* In-app browsers (KakaoTalk and others) ignore universal links, so try the scheme.
+     Plain Safari would show an "invalid address" alert for a missing app; there the
+     universal link has already had its chance, so only the App Store fallback runs. */
+  var plainSafari = /Safari\//.test(ua) && !/CriOS|FxiOS|EdgiOS|KAKAOTALK|NAVER|Line\/|Instagram|FBAN|FBAV|DaumApps/.test(ua);
+  var timer = null;
+
+  function cancel() {
+    if (timer !== null) clearTimeout(timer);
+    timer = null;
+  }
+  document.addEventListener("visibilitychange", function () { if (document.hidden) cancel(); });
+  window.addEventListener("pagehide", cancel);
+  window.addEventListener("blur", cancel);
+
+  var KEY = "catnapquilt-play-tried";
+  var tried = false;
+  try { tried = sessionStorage.getItem(KEY) === location.search; sessionStorage.setItem(KEY, location.search); } catch (e) { tried = false; }
+  if (tried) return; /* Back from the App Store: leave the buttons, do not loop. */
+
+  text("hint", copy.hint);
+  if (!plainSafari) location.href = appUrl;
+  timer = setTimeout(function () {
+    timer = null;
+    if (!document.hidden) location.href = STORE_URL;
+  }, FALLBACK_DELAY_MS);
+})();
+</script>
+</body>
+</html>
